@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://bnrstayinbosung.pages.dev/sitemap.xml

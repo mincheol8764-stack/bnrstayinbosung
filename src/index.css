@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Nanum+Myeongjo:wght@400;700&family=Montserrat:wght@300;400;500;600&display=swap');
 
 @theme {
   --font-serif: "Playfair Display", "Nanum Myeongjo", serif;
@@ -46,4 +45,33 @@
 .no-scrollbar {
   -ms-overflow-style: none;  /* IE and Edge */
   scrollbar-width: none;  /* Firefox */
+}
+
+/* Mobile browser toolbars can change the visible viewport height. Keep the
+   existing snap layout but allow the longer contact section to fit its content. */
+@media (max-width: 767px) {
+  .snap-container, .snap-section { height: 100dvh; }
+  #location { height: auto; min-height: 100dvh; }
+}
+
+/* Fixed navigation remains legible over both photographs and light sections.
+   An opaque warm surface is used on light sections; dark translucent surface
+   guarantees white text contrast even when the underlying photograph is bright. */
+.site-nav-light { background: #f5f2ed; color: #1a1a1a; border-bottom: 1px solid rgba(26,26,26,.10); }
+.site-nav-dark { background: rgba(26,26,26,.83); color: #fff; border-bottom: 1px solid rgba(255,255,255,.13); }
+.site-nav-booking { border-color: currentColor; color: inherit; }
+.site-nav-light .site-nav-booking { background: #1a1a1a; color: #fff; }
+.site-nav-dark .site-nav-booking { background: #f5f2ed; color: #1a1a1a; }
+.site-nav-link:hover { text-decoration: underline; text-underline-offset: 5px; }
+.site-nav-booking:hover { outline: 1px solid currentColor; outline-offset: 2px; }
+.site-nav a:focus-visible, .site-nav button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+@media (min-width: 768px) and (max-height: 740px) {
+  #philosophy, #spaces, #location { height: auto; min-height: 100vh; }
+  #philosophy > div { min-height: 100vh; }
+  #location > div > div:last-child { min-height: 420px; height: auto; }
+  #location iframe { min-height: 420px; }
+}
+
+@media (min-width: 768px) and (hover: none) {
+  .space-caption-desktop { opacity: 1; }
 }
