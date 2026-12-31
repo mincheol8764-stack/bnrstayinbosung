@@ -87,6 +87,15 @@ const DEFAULT_CONFIG: SiteConfig = {
   }
 };
 
+// Describe verified photographs by URL so a future administrator image swap does not inherit a stale description.
+const VERIFIED_PHOTO_ALT: Record<string, string> = {
+  [DEFAULT_CONFIG.heroImage]: "목재 블라인드와 조명, 낮은 테이블이 놓인 복내리스테이 다실",
+  [DEFAULT_CONFIG.philosophyImage]: "산과 마을을 바라보는 큰 창과 실내 자쿠지",
+  [DEFAULT_CONFIG.spaceImages[0].url]: "창 옆 라탄 의자와 원형 테이블, 조명이 놓인 거실",
+  [DEFAULT_CONFIG.spaceImages[1].url]: "큰 창 너머 보성의 산과 마을이 보이는 실내 자쿠지",
+  [DEFAULT_CONFIG.spaceImages[2].url]: "창가의 화분과 나무 벤치, 따뜻한 조명",
+};
+
 const SECTIONS = [
   { id: "hero", title: "Home" },
   { id: "booking", title: "예약하기", isExternal: true },
@@ -157,7 +166,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boole
 
 function AppContent() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isAtTop, setIsAtTop] = useState(true);
+  const [headerOnLight, setHeaderOnLight] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [config, setConfig] = useState<SiteConfig>(DEFAULT_CONFIG);
@@ -241,12 +250,20 @@ function AppContent() {
     if (!container) return;
 
     const handleScroll = () => {
-      setIsAtTop(container.scrollTop < 100);
+      const philosophy = document.getElementById("philosophy");
+      const location = document.getElementById("location");
+      if (!philosophy || !location) return;
+      const top = container.scrollTop + 48;
+      setHeaderOnLight(top >= philosophy.offsetTop && top < location.offsetTop);
     };
-
-    container.addEventListener("scroll", handleScroll);
-    return () => container.removeEventListener("scroll", handleScroll);
-  }, []);
+    handleScroll();
+    container.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("resize", handleScroll);
+    return () => {
+      container.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("resize", handleScroll);
+    };
+  }, [isLoading]);
 
   const saveConfig = async (newConfig: SiteConfig) => {
     if (!isAdmin) {
@@ -431,18 +448,18 @@ function AppContent() {
       </AnimatePresence>
 
       {/* Navigation */}
-      <nav className="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-8 py-6 text-white">
+      <nav aria-label="주 메뉴" className={`site-nav fixed top-0 left-0 w-full z-50 flex justify-between items-center px-4 py-3 md:px-6 lg:px-8 md:py-5 ${headerOnLight || isMenuOpen ? "site-nav-light text-brand-ink bg-brand-bg" : "site-nav-dark text-white"}`}>
         <motion.div 
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex flex-col items-start drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)] cursor-pointer select-none"
+          className="site-nav-logo flex flex-col items-start shrink-0 cursor-pointer select-none"
           onClick={handleLogoClick}
         >
           <span className="text-xl font-serif tracking-[0.3em] font-light uppercase">BNRSTAY</span>
-          <span className="text-[9px] tracking-[0.2em] font-serif opacity-80 -mt-1">복내리스테이</span>
+          <span className="text-[11px] md:text-[9px] tracking-[0.2em] font-serif -mt-1">복내리스테이</span>
         </motion.div>
         
-        <div className="hidden md:flex gap-12 text-xs uppercase tracking-[0.2em] font-medium drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
+        <div className="hidden md:flex items-center gap-5 lg:gap-12 text-xs uppercase tracking-[0.15em] lg:tracking-[0.2em] font-medium whitespace-nowrap">
           {SECTIONS.map((section) => (
             section.isExternal ? (
               <div key={section.id} className="relative group">
@@ -450,7 +467,7 @@ function AppContent() {
                   href={config.links.booking}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:opacity-50 transition-opacity text-brand-bg"
+                  className="site-nav-booking inline-flex items-center justify-center min-h-10 px-4 rounded-full border transition-colors"
                 >
                   {section.title}
                 </a>
@@ -468,7 +485,7 @@ function AppContent() {
                 key={section.id} 
                 href={`#${section.id}`}
                 onClick={(e) => scrollToSection(e, section.id)}
-                className="hover:opacity-50 transition-opacity"
+                className="site-nav-link inline-flex items-center min-h-10 transition-colors"
               >
                 {section.title}
               </a>
@@ -477,22 +494,19 @@ function AppContent() {
         </div>
 
         <div className="md:hidden flex items-center gap-4">
-          <motion.a 
+          <a
             href={config.links.directBooking}
             target="_blank"
             rel="noopener noreferrer"
-            animate={{ 
-              backgroundColor: ["rgba(26, 26, 26, 0.8)", "rgba(255, 255, 255, 0.2)", "rgba(26, 26, 26, 0.8)"],
-              color: ["#ffffff", "#1a1a1a", "#ffffff"],
-              borderColor: ["rgba(255, 255, 255, 0.4)", "rgba(26, 26, 26, 0.4)", "rgba(255, 255, 255, 0.4)"]
-            }}
-            transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
-            className="text-[10px] tracking-[0.1em] font-medium border px-4 py-2 rounded-full backdrop-blur-md shadow-lg"
+            className="min-h-11 inline-flex items-center justify-center text-xs tracking-[0.1em] font-medium border border-white/40 px-4 rounded-full bg-brand-ink text-white shadow-lg"
           >
             바로예약
-          </motion.a>
+          </a>
           <button 
-            className="drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]"
+            type="button"
+            aria-label={isMenuOpen ? "메뉴 닫기" : "메뉴 열기"}
+            aria-expanded={isMenuOpen}
+            className="min-w-11 min-h-11 flex items-center justify-center"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
           >
             {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
@@ -544,7 +558,8 @@ function AppContent() {
           >
             <img 
               src={config.heroImage} 
-              alt="BNR stay Hero"
+              alt={VERIFIED_PHOTO_ALT[config.heroImage] ?? "복내리스테이 대표 사진"}
+              fetchPriority="high"
               className="w-full h-full object-cover"
               referrerPolicy="no-referrer"
             />
@@ -554,15 +569,17 @@ function AppContent() {
           </motion.div>
           
           <div className="relative z-10 text-center text-white px-4">
-            <motion.p 
+            <motion.h1
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.5 }}
-              className="text-xs tracking-[0.4em] mb-6 font-medium"
+              className="text-xs tracking-[0.4em] mb-6 font-medium font-sans drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]"
             >
               자연의 품속, 고요한 쉼
-            </motion.p>
-            <motion.div 
+            </motion.h1>
+            <motion.button
+              type="button"
+              aria-label="머무름 섹션으로 이동"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 1.5 }}
@@ -579,7 +596,7 @@ function AppContent() {
               }}
             >
               <ChevronDown size={32} strokeWidth={1} />
-            </motion.div>
+            </motion.button>
           </div>
 
           <div className="absolute left-12 top-1/2 -translate-y-1/2 hidden lg:block">
@@ -591,7 +608,7 @@ function AppContent() {
 
         {/* Philosophy Section */}
         <section id="philosophy" className="snap-section bg-brand-bg flex flex-col md:flex-row items-center">
-          <div className="w-full md:w-1/2 h-1/2 md:h-full p-12 md:p-24 flex flex-col justify-center pt-32 md:pt-40">
+          <div className="w-full md:w-1/2 h-1/2 md:h-full px-6 py-8 md:p-12 lg:p-24 flex flex-col justify-center pt-24 md:pt-32 lg:pt-40">
             <motion.div 
               initial={{ opacity: 0, x: -50 }}
               whileInView={{ opacity: 1, x: 0 }}
@@ -599,22 +616,22 @@ function AppContent() {
               transition={{ duration: 1.2, ease: "easeOut" }}
               className="max-w-md"
             >
-              <span className="text-[10px] tracking-[0.5em] text-brand-muted/60 font-medium mb-12 block">
+              <span className="text-xs md:text-[10px] tracking-[0.5em] text-brand-muted font-medium mb-8 md:mb-12 block">
                 01. 머무름 — STAY
               </span>
-              <div className="h-px w-12 bg-brand-ink/10 mb-12" />
+              <div className="h-px w-12 bg-brand-ink/10 mb-8 md:mb-12" />
               <motion.div
                 initial={{ opacity: 0 }}
                 whileInView={{ opacity: 1 }}
                 viewport={{ once: true }}
                 transition={{ delay: 0.5, duration: 1 }}
-                className="space-y-8"
+                className="space-y-5 md:space-y-8"
               >
-                <p className="text-sm text-brand-ink/80 leading-relaxed tracking-wide">
+                <p className="text-[15px] md:text-sm text-brand-ink/80 leading-relaxed tracking-wide break-keep md:break-normal">
                   따뜻한 물에 몸을 담그고 창밖의 풍경을 바라보며,<br />
                   복내리의 고즈넉한 정취를 온전히 느껴보세요.
                 </p>
-                <p className="text-[11px] font-serif italic text-brand-ink/50 leading-loose tracking-[0.1em]">
+                <p className="text-[13px] font-serif italic text-brand-ink/75 leading-loose tracking-[0.1em] break-keep md:break-normal">
                   물결의 일렁임과 함께 마음의 소란이 잦아드는 시간,<br />
                   오직 당신만을 위한 평온한 머무름이 시작됩니다.
                 </p>
@@ -624,7 +641,7 @@ function AppContent() {
           <div className="w-full md:w-1/2 h-1/2 md:h-full overflow-hidden relative">
             <img 
               src={config.philosophyImage} 
-              alt="Interior Detail"
+              alt={VERIFIED_PHOTO_ALT[config.philosophyImage] ?? "복내리스테이 머무름 공간"}
               className="w-full h-full object-cover"
               referrerPolicy="no-referrer"
             />
@@ -633,14 +650,14 @@ function AppContent() {
         </section>
 
         {/* Spaces Section - Horizontal Scroll or Grid */}
-        <section id="spaces" className="snap-section bg-brand-bg py-24 px-8 md:px-24">
-          <div className="flex justify-between items-end mb-16">
+        <section id="spaces" className="snap-section bg-brand-bg py-24 px-8 md:px-12 lg:px-24">
+          <div className="flex justify-between items-end mb-8 lg:mb-16">
             <div>
-              <span className="text-[10px] tracking-[0.5em] text-brand-muted/60 font-medium mb-4 block">
+              <span className="text-xs md:text-[10px] tracking-[0.5em] text-brand-muted font-medium mb-4 block">
                 02. 공간
               </span>
             </div>
-            <p className="hidden md:block text-xs tracking-widest text-brand-ink/40">
+            <p className="hidden md:block text-xs tracking-widest text-brand-ink/70">
               스크롤하여 둘러보기
             </p>
           </div>
@@ -657,19 +674,19 @@ function AppContent() {
               >
                 <img 
                   src={space.url} 
-                  alt={space.title}
+                  alt={VERIFIED_PHOTO_ALT[space.url] ?? (space.title || "복내리스테이 공간")}
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                   referrerPolicy="no-referrer"
                 />
                 <AdminOverlay onEdit={() => handleEdit("image", "space", space.url, idx)} label={`${space.title || '공간'} 사진`} />
-                <div className="absolute inset-0 bg-black/20 opacity-0 md:group-hover:opacity-100 transition-opacity flex flex-col justify-end p-8 text-white pointer-events-none">
+                <div className="space-caption-desktop absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent opacity-0 md:group-hover:opacity-100 transition-opacity flex flex-col justify-end p-4 lg:p-8 text-white pointer-events-none">
                   <h3 className="text-lg font-serif italic mb-2 tracking-tight">{space.title}</h3>
-                  <p className="text-[9px] opacity-60 tracking-[0.1em] leading-relaxed">{space.desc}</p>
+                  <p className="text-xs opacity-95 tracking-[0.05em] leading-relaxed">{space.desc}</p>
                 </div>
                 {/* Mobile Info Overlay - Always visible or visible on tap? Let's make it subtly visible on mobile */}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent md:hidden flex flex-col justify-end p-6 text-white pointer-events-none">
                   <h3 className="text-base font-serif italic mb-1 tracking-tight">{space.title}</h3>
-                  <p className="text-[8px] opacity-80 tracking-[0.05em]">{space.desc}</p>
+                  <p className="text-xs opacity-95 leading-relaxed tracking-[0.05em]">{space.desc}</p>
                 </div>
               </motion.div>
             ))}
@@ -692,21 +709,21 @@ function AppContent() {
         {/* Location & Contact */}
         <section id="location" className="snap-section bg-brand-ink text-brand-bg flex flex-col">
           <div className="flex-1 flex flex-col md:flex-row">
-            <div className="w-full md:w-1/2 p-12 md:p-24 flex flex-col justify-center">
-              <span className="text-[10px] tracking-[0.5em] text-white/40 font-medium mb-10 block">
+            <div className="w-full md:w-1/2 p-6 pt-24 md:p-12 lg:p-24 flex flex-col justify-center">
+              <span className="text-xs md:text-[10px] tracking-[0.5em] text-white/75 font-medium mb-6 md:mb-10 block">
                 03. 문의
               </span>
               
-              <div className="space-y-10">
+              <div className="space-y-6 md:space-y-10">
                 <div className="flex items-start gap-6 relative group">
                   <MapPin className="mt-1 text-white/20" size={16} />
                   <div>
-                    <p className="text-[9px] tracking-[0.4em] text-white/30 mb-2">주소</p>
+                    <p className="text-[11px] md:text-[9px] tracking-[0.3em] md:tracking-[0.4em] text-white/75 mb-2">주소</p>
                     <a 
                       href={config.links.addressLink} 
                       target="_blank" 
                       rel="noopener noreferrer"
-                      className="text-sm tracking-tight whitespace-nowrap hover:opacity-50 transition-opacity underline underline-offset-4 decoration-white/10"
+                      className="text-sm tracking-tight break-keep hover:opacity-50 transition-opacity underline underline-offset-4 decoration-white/10"
                     >
                       {config.links.address}
                     </a>
@@ -726,7 +743,7 @@ function AppContent() {
                 <div className="flex items-start gap-6 relative group">
                   <LinkIcon className="mt-1 text-white/20" size={16} />
                   <div>
-                    <p className="text-[9px] tracking-[0.4em] text-white/30 mb-2">예약</p>
+                    <p className="text-[11px] md:text-[9px] tracking-[0.3em] md:tracking-[0.4em] text-white/75 mb-2">예약</p>
                     <a 
                       href={config.links.directBooking} 
                       target="_blank" 
@@ -746,7 +763,7 @@ function AppContent() {
                 <div className="flex items-start gap-6 relative group">
                   <Mail className="mt-1 text-white/20" size={16} />
                   <div>
-                    <p className="text-[9px] tracking-[0.4em] text-white/30 mb-2">상세 정보</p>
+                    <p className="text-[11px] md:text-[9px] tracking-[0.3em] md:tracking-[0.4em] text-white/75 mb-2">상세 정보</p>
                     <a 
                       href={config.links.naver} 
                       target="_blank" 
@@ -766,7 +783,7 @@ function AppContent() {
                 <div className="flex items-start gap-6 relative group">
                   <Instagram className="mt-1 text-white/20" size={16} />
                   <div>
-                    <p className="text-[9px] tracking-[0.4em] text-white/30 mb-2">인스타</p>
+                    <p className="text-[11px] md:text-[9px] tracking-[0.3em] md:tracking-[0.4em] text-white/75 mb-2">인스타</p>
                     <a 
                       href={config.links.instagram} 
                       target="_blank" 
@@ -787,7 +804,8 @@ function AppContent() {
             
             <div className="w-full md:w-1/2 h-64 md:h-full grayscale opacity-50 hover:grayscale-0 transition-all duration-1000">
               {/* Corrected Map for 전남 보성군 복내면 원봉길 41-10 */}
-              <iframe 
+              <iframe
+                title="복내리스테이 위치 지도"
                 src={`https://maps.google.com/maps?q=${encodeURIComponent(config.links.address)}&t=&z=16&ie=UTF8&iwloc=&output=embed`} 
                 className="w-full h-full border-0"
                 allowFullScreen={false}
@@ -797,7 +815,7 @@ function AppContent() {
             </div>
           </div>
 
-          <footer className="p-8 border-t border-white/10 flex flex-col md:flex-row justify-between items-center text-[10px] tracking-[0.2em] text-white/30">
+          <footer className="p-6 md:p-8 border-t border-white/10 flex flex-col md:flex-row justify-between items-center text-[11px] md:text-[10px] tracking-[0.1em] md:tracking-[0.2em] text-white/65 text-center md:text-left">
             <p>© 2024 BNR STAY — 복내리스테이. 모든 권리 보유.</p>
             <div className="flex gap-8 mt-4 md:mt-0">
               <a href="#" className="hover:text-white transition-colors">개인정보처리방침</a>
